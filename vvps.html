@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Hosting Price Comparison</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+            --row-hover: #f1f5f9;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--surface);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            width: 250px;
+            font-size: 14px;
+        }
+
+        .stats {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-right: auto;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: #f8fafc;
+            text-align: left;
+            padding: 12px 16px;
+            font-weight: 600;
+            border-bottom: 2px solid var(--border);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            background-color: #e2e8f0;
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:hover {
+            background-color: var(--row-hover);
+        }
+
+        a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .price-tag {
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            background: #dcfce7;
+            color: #166534;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+
+        .region-tag {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 640px) {
+            header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            input[type="text"] {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>Cloud Hosting Index</h1>
+            <div class="stats" id="recordCount">Loading data...</div>
+        </div>
+        <div class="controls">
+            <input type="text" id="searchInput" placeholder="Search provider, region, or price...">
+        </div>
+    </header>
+
+    <div class="table-wrapper">
+        <table id="dataTable">
+            <thead>
+                <tr>
+                    <th onclick="sortTable(0)">ID</th>
+                    <th onclick="sortTable(1)">Company Name</th>
+                    <th onclick="sortTable(2)">Website</th>
+                    <th onclick="sortTable(3)">Price (Hourly)</th>
+                    <th onclick="sortTable(4)">Region</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // The raw data provided by the user
+    const rawDataBlock = `
+11&1 IONOS (Cloud)ionos.com$0.004 /hrEurope 1
+2A2 Hostinga2hosting.com$0.007 /hrUSA 2
+3AccuWeb Hostingaccuwebhosting.com$0.008 /hrUSA / Europe 3
+4AlexHost (Privacy)alexhost.com€0.006 /hrMoldova 4
+5AlphaVPS (Bulgaria)alphavps.com€0.005 /hrBulgaria 5
+6AlphaVPS (KVM)alphavps.com€0.005 /hrBulgaria / Germany 6
+7Anexiaanexia.com€0.02 /hrAustria (Europe) 7
+8Aruba Cloudarubacloud.com€0.002 /hrItaly / Europe 8
+9Atlantic.Netatlantic.net$0.0006 /hrUSA 9
+10Aurelius Cloudaurelius.cloud€0.01 /hrEurope 10
+11AWS (Lightsail)aws.amazon.com$0.005 /hrUSA 11
+12Bacloudbacloud.com€0.01 /hrLithuania / USA 12
+13Binary Lane (UK)binarylane.co.uk£0.005 /hrUK 13
+14Binary Rackbinaryrack.com$0.007 /hrUSA / Europe 14
+15BinaryLanebinarylane.com.au$0.005 /hrGlobal 15
+16Blacknightblacknight.com€0.02 /hrIreland 16
+17Blazing SEO (Cloud)blazingseollc.com$0.02 /hrUSA 17
+18Bluehost (Cloud)bluehost.com$0.015 /hrUSA 18
+19Borgbase (Cloud Backup)borgbase.com$0.01 /hrEurope / USA 19
+20BuyVM (Stallion)buyvm.net$0.005 /hrUSA / Luxembourg 20
+21Bytemark (BigV)bytemark.co.uk£0.02 /hrUK 21
+22Cherry Serverscherryservers.com$0.006 /hrLithuania (Europe) 22
+23Cherry Servers (Bare Metal)cherryservers.com$0.02 /hrEurope 23
+24Civo (K3s Focused)civo.com$0.007 /hrUK / USA 24
+25Cloud Ferrow (EO Cloud)cloudferro.com€0.02 /hrPoland 25
+26CloudAclouda.ca$0.015 /hrCanada / USA 26
+27CloudConecloudcone.com$0.005 /hrUSA 27
+28CloudFerrocloudferro.com€0.02 /hrPoland (Europe) 28
+29CloudFerro (WAW)cloudferro.com€0.02 /hrPoland 29
+30Clouding (Spain)clouding.io€0.004 /hrSpain 30
+31Clouding.ioclouding.io€0.004 /hrSpain (Europe) 31
+32Clouding.io (Barcelona)clouding.io€0.004 /hrSpain 32
+33Clouding.io (Madrid)clouding.io€0.004 /hrSpain 33
+34CloudScalecloudscale.chCHF 0.02 /hrSwitzerland 34
+35CloudScale.chcloudscale.chCHF 0.02 /hrSwitzerland 35
+36CloudSigmacloudsigma.com$0.002 /hrSwitzerland (Europe) 36
+37CloudSigma (Germany)cloudsigma.com€0.01 /hrGermany 37
+38CloudSigma (Zurich)cloudsigma.com$0.014 /hrSwitzerland 38
+39CloudSouthcloudsouth.com$0.015 /hrUSA 39
+40CloudVPScloudvps.nl€0.012 /hrNetherlands 40
+41Cloudwayscloudways.com$0.016 /hrGlobal (Managed) 41
+42Cloudzycloudzy.com$0.007 /hrUSA / Europe 42
+43Clue Hostingcluehosting.com$0.01 /hrUSA / UK 43
+44Clouviderclouvider.co.uk£0.015 /hrUK / Europe / USA 44
+45ColoCrossingcolocrossing.com$0.015 /hrUSA 45
+46Combellcombell.com€0.03 /hrBelgium 46
+47Contabo (Cloud)contabo.com€0.006 /hrGermany / USA 47
+48Data Wagondatawagon.com$0.01 /hrUSA 48
+49DataCampdatacamp.com$0.015 /hrEurope 49
+50DataCamp (Cloud)datacamp.co.uk£0.015 /hrUK / Europe 50
+51DataPacketdatapacket.com$0.05 /hrGlobal / USA 51
+52DataPacket (Premium)datapacket.com$0.05 /hrUSA / Europe 52
+53DataWagon (DDoS)datawagon.com$0.01 /hrUSA (Chicago/Buffalo) 53
+54DediPathdedipath.com$0.007 /hrUSA 54
+55DesiVPSdesivps.com$0.009 /hrUSA / Netherlands 55
+56DigiCubedigicube.fr€0.005 /hrFrance 56
+57DigitalOceandigitalocean.com$0.006 /hrUSA 57
+58DiyVMdiyvm.com$0.01 /hrUSA / Global 58
+59DreamHostdreamhost.com$0.0075 /hrUSA 59
+60ElasticHostselastichosts.com$0.02 /hrUK / USA 60
+61ElasticHosts UKelastichosts.co.uk£0.025 /hrUK 61
+62Evolution Hostevolution-host.com€0.01 /hrEurope / USA 62
+63Evolution Host (SSD)evolution-host.com€0.01 /hrEurope 63
+64EvoSwitchevoswitch.com€0.02 /hrNetherlands 64
+65EvoWiseevowise.com$0.008 /hrUSA / Europe 65
+66EvoWise (Bare Metal)evowise.com$0.04 /hrUSA / Europe 66
+67EvoWise Cloudevowise.com$0.008 /hrUSA / UK 67
+68Exoscaleexoscale.com€0.006 /hrSwitzerland (Europe) 68
+69Exoscale (OpenStack)exoscale.com€0.007 /hrAustria / Germany 69
+70ExtraVMextravm.com$0.008 /hrUSA / Europe 70
+71ExtraVM (DDoS focus)extravm.com$0.01 /hrUSA / UK 71
+72FastCometfastcomet.com$0.08 /hrUSA / Europe 72
+73Fasthostsfasthosts.co.uk£0.01 /hrUK 73
+74Fasthosts (Cloud)fasthosts.co.uk£0.01 /hrUK 74
+75Fastservfastserv.com$0.02 /hrUSA 75
+76Fastserv (IP Transit)fastserv.com$0.02 /hrUSA 76
+77FastVMfastvm.io$0.007 /hrUSA / Europe 77
+78FastVM (USA)fastvm.io$0.007 /hrUSA 78
+79Feral Hostingferalhosting.com£0.01 /hrUK/Europe 79
+80FilaCloudfilacloud.com$0.01 /hrUSA 80
+81FirstHebergfirstheberg.com€0.004 /hrFrance 81
+82FirstRootfirstroot.com€0.01 /hrGermany 82
+83FlowVPSflowvps.com$0.01 /hrGlobal 83
+84Fozzyfozzy.com$0.012 /hrUSA / Netherlands 84
+85Gandi Cloudgandi.net€0.016 /hrFrance / USA 85
+86Gandi.netgandi.net€0.015 /hrFrance / USA 86
+87Gcoregcore.com€0.004 /hrEurope / USA 87
+88Gcore (Edge)gcore.com€0.005 /hrLuxembourg / Global 88
+89Gcore (Edge Cloud)gcore.com€0.006 /hrLuxembourg / Global 89
+90G-Core Labs (Edge)gcore.com€0.006 /hrLuxembourg / Global 90
+91Genesis Cloudgenesiscloud.com$0.007 /hrGermany (GPU focus) 91
+92Genesis Cloud (GPU)genesiscloud.com$0.05 /hrGermany 92
+93GigaRapidgigarapid.com€0.01 /hrEurope 93
+94GlowHostglowhost.com$0.02 /hrUSA 94
+95Google Cloudcloud.google.com$0.004 /hr (Micro)USA 95
+96GreenCloud (Cloud)greencloudvps.com$0.008 /hrUSA / Netherlands 96
+97GreenCloud VPSgreencloudvps.com$0.008 /hrUSA / Europe 97
+98Greenhostgreenhost.net€0.015 /hrNetherlands 98
+99Hawk Host (Cloud)hawkhost.com$0.007 /hrUSA / Europe 99
+100Hetznerhetzner.com€0.006 /hrGermany (Europe) 100
+101Hivelocityhivelocity.net$0.05 /hrUSA / Europe 101
+102Host Keyhostkey.com€0.01 /hrNetherlands / USA 102
+103Host-Trackerhost-tracker.com$0.01 /hrUSA / Global 103
+104Host-Tracker VPShost-tracker.com$0.01 /hrUSA / Global 104
+105HostBastichostbastic.com£0.01 /hrUK / France 105
+106HostDarehostdare.com$0.006 /hrUSA 106
+107HostDochostdoc.co.uk£0.01 /hrUK / Europe 107
+108Hostershosters.com$0.01 /hrUSA / Europe 108
+109HostGator (Cloud)hostgator.com$0.01 /hrUSA 109
+110HostHatchhosthatch.com$0.006 /hrUSA / Europe 110
+111HostHatch (NVMe)hosthatch.com$0.006 /hrUSA / Europe 111
+112Hostinger (Cloud)hostinger.com$0.01 /hrUSA / Europe 112
+113HostKeyhostkey.com€0.01 /hrNetherlands / USA 113
+114Hostodohostodo.com$0.006 /hrUSA 114
+115HostPapa (Cloud)hostpapa.com$0.01 /hrUSA / Canada 115
+116HostSailorhostsailor.com$0.006 /hrNetherlands / Romania 116
+117HostSailor (Romania)hostsailor.com$0.006 /hrRomania 117
+118HostSlickhostslick.com€0.008 /hrNetherlands / UK 118
+119HostSlick (Europe)hostslick.com€0.008 /hrNetherlands 119
+120HostSolutionshostsolutions.ro€0.01 /hrRomania (Europe) 120
+121HostStagehost-stage.net$0.012 /hrUSA / France 121
+122HostUnleashedhostunleashed.com$0.01 /hrUSA 122
+123HostUp (Sweden)hostup.se$0.008 /hrSweden (Europe) 123
+124HostUp (Sweden)hostup.se$0.006 /hrSweden (Europe) 124
+125HostVirtualhostvirtual.com$0.01 /hrUSA / Global 125
+126Hostvds (NL)hostvds.com$0.002 /hrNetherlands 126
+127Hostvds (USA)hostvds.com$0.002 /hrUSA (Silicon Valley) 127
+128Hostwindshostwinds.com$0.006 /hrUSA 128
+129Hostwinds (Cloud)hostwinds.com$0.0069 /hrUSA / Netherlands 129
+130HostWorldhostworld.uk£0.008 /hrUK 130
+131Incloudincloud.com.ua$0.01 /hrUkraine (Europe) 131
+132Infomaniak (Public)infomaniak.com€0.02 /hrSwitzerland 132
+133Infomaniakinfomaniak.com€0.01 /hrSwitzerland 133
+134Infra.ioinfra.io$0.01 /hrUSA 134
+135InMotion Hostinginmotionhosting.com$0.02 /hrUSA / Europe 135
+136InterServerinterserver.net$0.008 /hrUSA 136
+137InterServer (VPS)interserver.net$0.008 /hrUSA 137
+138Interspaceinterspace.net€0.01 /hrEurope 138
+139Interspace Cloudinterspace.net€0.012 /hrEurope 139
+140Inertia Cloudinertianetworks.com$0.01 /hrUSA 140
+141Inertia Networksinertianetworks.com$0.01 /hrUSA 141
+142IONOSionos.com$0.003 /hrGermany / USA 142
+143Ipserveripserver.su$0.007 /hrEurope / USA 143
+144Ipserver (EU)ipserver.su$0.006 /hrEurope 144
+145Jelasticjelastic.com$0.01 /hrGlobal Partners 145
+146Kamaterakamatera.com$0.005 /hrUSA / Global 146
+147Kamatera (London)kamatera.com$0.005 /hrUK (Europe) 147
+148Katapult (Krystal)katapult.io£0.01 /hrUK 148
+149Keliwebkeliweb.it€0.012 /hrItaly 149
+150Kolektokolekto.eu€0.008 /hrLithuania 150
+151Krystal (Katapult)katapult.io£0.01 /hrUK (Europe) 151
+152KVMvpskvmvps.com$0.012 /hrUSA 152
+153LayerStacklayerstack.com$0.014 /hrUSA / Global 153
+154LayerStack (USA)layerstack.com$0.014 /hrUSA 154
+155Layershiftlayershift.com$0.01 /hrUK / USA 155
+156Leasewebleaseweb.com€0.008 /hrNetherlands / USA 156
+157Level66level66.network€0.01 /hrGermany 157
+158LevelOnelevelone.com$0.015 /hrUSA 158
+159LightNodelightnode.com$0.012 /hrGlobal (40+ Loc) 159
+160Linode (Akamai)linode.com$0.007 /hrUSA 160
+161Liquid Webliquidweb.com$0.007 /hrUSA 161
+162Liquid Web (Cloud)liquidweb.com$0.02 /hrUSA / Europe 162
+163LunaNodelunanode.com$0.005 /hrCanada / France 163
+164LunaNodelunanode.com$0.005 /hrFrance / Canada 164
+165Lunanode (Toronto)lunanode.com$0.005 /hrCanada / France 165
+166LWS (Cloud)lws.fr€0.01 /hrFrance 166
+167LWS Cloud (France)lws.fr€0.01 /hrFrance 167
+168Meltano (Cloud)meltano.com$0.02 /hrUSA 168
+169Microsoft Azureazure.microsoft.com$0.005 /hr (B1ls)USA 169
+170MonoVMmonovm.com$0.01 /hrUSA / Europe 170
+171MonoVM (SSD VPS)monovm.com$0.015 /hrGlobal 171
+172Namecheap (VPS)namecheap.com$0.009 /hrUSA / Europe 172
+173Nebula Cloudnebula.org$0.02 /hrUSA 173
+174Netceteranetcetera.com£0.02 /hrUK 174
+175Netcetera (Cloud)netcetera.com£0.02 /hrUK / Europe 175
+176NetCupnetcup.eu€0.004 /hrGermany 176
+177Netcup (Cloud)netcup.eu€0.005 /hrGermany 177
+178NetDepotnetdepot.com$0.02 /hrUSA 178
+179NodeWaynodeway.com$0.01 /hrUSA 179
+180OlyCloudolycloud.com$0.008 /hrUSA 180
+181OneProvideroneprovider.com$0.01 /hrGlobal / Europe 181
+182Orange Websiteorangewebsite.com€0.02 /hrIceland (Privacy Focus) 182
+183OVHcloudovhcloud.com$0.008 /hrFrance (Europe) 183
+184Owned-Networksowned-networks.net$0.01 /hrUSA 184
+185Packet (Equinix)equinix.com$0.015 /hrUSA / Global 185
+186Packet (Equinix Metal)equinix.com$0.01 /hrUSA / Global 186
+187PacketHubpackethub.net$0.008 /hrUSA 187
+188PebbleHostpebblehost.com$0.01 /hrUSA / Europe 188
+189PebbleHost (Budget)pebblehost.com$0.01 /hrUSA / UK 189
+190PQ Hostingpq.hosting€0.007 /hrEurope / USA 190
+191PQ Hosting (High Speed)pq.hosting€0.007 /hrEurope / Global 191
+192Prometeusprometeus.net€0.01 /hrItaly 192
+193Prometeus (Italy)prometeus.net€0.01 /hrItaly 193
+194Psychz Networkspsychz.net$0.01 /hrUSA / Europe 194
+195RackNerdracknerd.com$0.01 /hrUSA / Europe 195
+196Rad Web Hostingradwebhosting.com$0.008 /hrUSA 196
+197RadixCloudradixcloud.com$0.015 /hrEurope 197
+198Raiola Networksraiolanetworks.es€0.015 /hrSpain 198
+199RamNoderamnode.com$0.005 /hrUSA 199
+200RamNode (Cloud)ramnode.com$0.005 /hrUSA / Netherlands 200
+201ReliableSite (Bare Metal)reliablesite.net$0.03 /hrUSA 201
+202ReliableSite (Cloud)reliablesite.net$0.03 /hrUSA 202
+203Root.firoot.fi€0.015 /hrFinland 203
+204RootLayerrootlayer.net$0.01 /hrUSA / Europe 204
+205RootLayer (Cloud)rootlayer.net$0.015 /hrUSA / Europe 205
+206RoseHostingrosehosting.com$0.05 /hrUSA 206
+207SafeDatasafedata.nokr 0.20 /hrEurope 207
+208Scalewayscaleway.com€0.002 /hrFrance (Europe) 208
+209Scaleway (Stardust)scaleway.com€0.002 /hrFrance / Poland 209
+210Serveoserveo.es€0.009 /hrSpain 210
+211Server.proserver.pro$0.007 /hrEurope / USA 211
+212ServerAstraserverastra.com€0.015 /hrHungary (Europe) 212
+213ServerCheapservercheap.net$0.007 /hrUSA 213
+214ServerHubserverhub.com$0.01 /hrUSA / Germany 214
+215ServerHub (DDoS Protected)serverhub.com$0.01 /hrUSA / Germany 215
+216Serveriaiserveriai.lt€0.007 /hrLithuania 216
+217ServerManiaservermania.com$0.008 /hrUSA / Canada 217
+218ServerProntoserverpronto.com$0.01 /hrUSA 218
+219ServerPronto (Cloud)serverpronto.com$0.012 /hrUSA 219
+220ServerPronto (Cloud)serverpronto.com$0.012 /hrUSA (Miami) 220
+221ServerPronto (Dedicated)serverpronto.com$0.04 /hrUSA 221
+222ServerSpaceserverspace.io$0.005 /hrUSA / Europe 222
+223ServerSpace (vStack)serverspace.io$0.005 /hrNetherlands / USA 223
+224Serverspace.usserverspace.us$0.006 /hrUSA (New Jersey) 224
+225ServerSpacesserverspaces.pro$0.006 /hrUSA / Europe 225
+226Servaricaservarica.com$0.01 /hrCanada / USA 226
+227Servarica (Big Disk)servarica.com$0.01 /hrCanada (Montreal) 227
+228Servingaservinga.com€0.007 /hrGermany 228
+229ShockHostingshockhosting.net$0.007 /hrUSA / UK 229
+230ShockHosting (NVMe)shockhosting.net$0.007 /hrUSA / Europe 230
+231SiteGround (Cloud)siteground.com$0.10 /hrUSA / Europe 231
+232SkyNet Hostingskynethosting.net$0.01 /hrUSA / UK 232
+233SkySilkskysilk.com$0.006 /hrUSA 233
+234SkySilk Cloudskysilk.com$0.006 /hrUSA 234
+235Smallstepsmallstep.com$0.02 /hrUSA 235
+236Snel.comsnel.com€0.02 /hrNetherlands 236
+237SteadyHoststeadyhost.com$0.01 /hrUSA 237
+238Stripe Hostingstripehosting.com$0.01 /hrEurope 238
+239SurferCloudsurfercloud.com$0.005 /hrGlobal 239
+240Terraform (HashiCorp)hashicorp.com(API based billing)USA 240
+241TerraHostterrahost.com$0.01 /hrNorway (Europe) 241
+242TerraHost (Cloud)terrahost.com$0.01 /hrNorway 242
+243TerraHost (Norway)terrahost.com$0.01 /hrNorway 243
+244Tilaatilaa.com€0.012 /hrNetherlands (Europe) 244
+245Tilaa (Cloud)tilaa.com€0.015 /hrNetherlands 245
+246Time4VPStime4vps.com€0.005 /hrLithuania (Europe) 246
+247Toggleboxtogglebox.com$0.013 /hrUSA 247
+248Togglebox (Private)togglebox.com$0.02 /hrUSA 248
+249Togglebox (SSD)togglebox.com$0.013 /hrUSA 249
+250TransIPtransip.eu€0.015 /hrNetherlands 250
+251TransIP (Stack)transip.eu€0.02 /hrNetherlands 251
+252TurnKey Internetturnkeyinternet.net$0.007 /hrUSA / Netherlands 252
+253TurnKey Internet (Cloud)turnkeyinternet.net$0.007 /hrUSA 253
+254UpCloudupcloud.com$0.007 /hrFinland (Europe) 254
+255UpCloudupcloud.com$0.007 /hrEurope / USA 255
+256UpCloud (Enterprise)upcloud.com$0.007 /hrEurope 256
+257UpCloud (Global)upcloud.com$0.007 /hrUSA / Europe 257
+258UpCloud (USA)upcloud.com$0.007 /hrUSA 258
+259Uthoutho.com$0.007 /hrGlobal / USA 259
+260V.PSv.ps€0.01 /hrEurope / USA 260
+261Vantagevantage.sh(Dashboard/Various)USA 261
+262Veespveesp.com$0.008 /hrLatvia (Europe) 262
+263Veesp (Cloud VPS)veesp.com$0.008 /hrLatvia 263
+264Veesp (SSD Cloud)veesp.com$0.008 /hrLatvia 264
+265VirMachvirmach.com$0.007 /hrUSA / Europe 265
+266VirMach (Cloud)virmach.com$0.007 /hrUSA 266
+267VirtuaCloudvirtuacloud.fr€0.006 /hrFrance (Europe) 267
+268VirtuaCloud (EU)virtuacloud.fr€0.007 /hrFrance 268
+269VirtuaCloud (Paris)virtuacloud.fr€0.007 /hrFrance 269
+270Virtuozzovirtuozzo.com$0.012 /hrEurope / USA 270
+271Virtuozzo Hybridvirtuozzo.com$0.01 /hrUSA / Europe 271
+272Virtonovirtono.com€0.007 /hrEurope / USA 272
+273Vultrvultr.com$0.004 /hrUSA 273
+274Vultr (Cloud Compute)vultr.com$0.004 /hrUSA / Europe 274
+275Vultr Bare Metalvultr.com$0.012 /hrUSA / Europe 275
+276Webairwebair.com$0.03 /hrUSA / Netherlands 276
+277Webdockwebdock.io€0.003 /hrDenmark / USA 277
+278Webdock (Canada)webdock.io€0.01 /hrNorth America 278
+279WebDockwebdock.io€0.004 /hrDenmark / USA 279
+280Webhusetwebhuset.nokr 0.15 /hrNorway 280
+281Webhuset Cloudwebhuset.nokr 0.12 /hrNorway 281
+282Webhosting.netwebhosting.net$0.015 /hrUSA 282
+283Xneeloxneelo.com$0.01 /hrGermany (EU Region) 283
+284YottaSrcyottasrc.com€0.0034 /hrEurope 284
+285Z.comz.com$0.005 /hrUSA / Global 285
+286Z.com (Cloud)z.com$0.005 /hrUSA / Global 286
+287Zentyal Cloudzentyal.com€0.02 /hrSpain 287
+288Zunicloudzunicloud.com€0.008 /hrSpain / Europe 288
+289Zunicloud (Cloud)zunicloud.com€0.008 /hrSpain 289`;
+
+    let allData = [];
+
+    // Parse logic to handle the messy text input
+    function parseData() {
+        const lines = rawDataBlock.split('\n').filter(line => line.trim() !== '');
+        
+        allData = lines.map((line, index) => {
+            // Logic:
+            // 1. Find price part (currency symbol + number + /hr)
+            // 2. Split string based on price
+            // 3. Left side: Extract ID (leading digits), extract Domain (regex), remainder is Name
+            // 4. Right side: Region, then strip trailing ID if present
+
+            // Regex looks for $, €, £, CHF, kr followed by number and "/hr" or variations
+            // Also handles (API based billing) or (Dashboard/Various) special cases
+            const priceRegex = /([$€£CHFkr]+[\s]?[\d.]+(?:\s?\/hr|\s?\/ hr)|(\(API based billing\)|\(Dashboard\/Various\)))/;
+            const match = line.match(priceRegex);
+
+            if (!match) {
+                // Fallback if regex fails, just dump line
+                return { id: index, name: line, website: '', price: 'Unknown', region: '' };
+            }
+
+            const price = match[0].trim();
+            const splitIndex = match.index;
+            
+            // Left Side (ID + Name + Site)
+            let leftSide = line.substring(0, splitIndex).trim();
+            
+            // Extract ID (Start of string)
+            const idMatch = leftSide.match(/^(\d+)/);
+            const id = idMatch ? idMatch[0] : (index + 1);
+            
+            // Remove ID from left side
+            leftSide = leftSide.replace(/^(\d+)/, '').trim();
+
+            // Extract Domain (End of left side)
+            // Look for patterns like .com, .net, .io, .co.uk at the end of the string
+            const domainRegex = /([a-zA-Z0-9-]+\.(?:com|net|org|io|co\.uk|eu|cloud|ch|de|fr|nl|ru|ro|lt|es|no|se|ca|ai|me|us|be|it|sh))$/i;
+            const domainMatch = leftSide.match(domainRegex);
+            
+            let website = '';
+            let name = leftSide;
+
+            if (domainMatch) {
+                website = domainMatch[0];
+                name = leftSide.substring(0, domainMatch.index).trim();
+            }
+
+            // Right Side (Region + trailing ID)
+            let rightSide = line.substring(splitIndex + price.length).trim();
+            
+            // Remove trailing ID (digits at end)
+            rightSide = rightSide.replace(/(\d+)$/, '').trim();
+
+            return {
+                id: id,
+                name: name,
+                website: website,
+                price: price,
+                region: rightSide
+            };
+        });
+
+        document.getElementById('recordCount').textContent = `${allData.length} providers loaded`;
+        renderTable(allData);
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+
+        data.forEach(item => {
+            const row = document.createElement('tr');
+            
+            // Check if website has http/https, if not add https://
+            let url = item.website;
+            if (url && !url.startsWith('http')) {
+                url = 'https://' + url;
+            }
+
+            row.innerHTML = `
+                <td>${item.id}</td>
+                <td><strong>${item.name}</strong></td>
+                <td>${item.website ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${item.website}</a>` : '-'}</td>
+                <td><span class="price-tag">${item.price}</span></td>
+                <td>${item.region ? `<span class="region-tag">${item.region}</span>` : ''}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    // Search Functionality
+    document.getElementById('searchInput').addEventListener('keyup', (e) => {
+        const term = e.target.value.toLowerCase();
+        const filtered = allData.filter(item => {
+            return (
+                item.name.toLowerCase().includes(term) ||
+                item.website.toLowerCase().includes(term) ||
+                item.region.toLowerCase().includes(term) ||
+                item.price.toLowerCase().includes(term)
+            );
+        });
+        renderTable(filtered);
+    });
+
+    // Sort Functionality
+    let sortDirection = 1; // 1 = asc, -1 = desc
+    function sortTable(columnIndex) {
+        sortDirection *= -1;
+        const keys = ['id', 'name', 'website', 'price', 'region'];
+        const key = keys[columnIndex];
+
+        const sorted = [...allData].sort((a, b) => {
+            let valA = a[key];
+            let valB = b[key];
+
+            // Special handling for ID (numeric)
+            if (key === 'id') {
+                return (parseInt(valA) - parseInt(valB)) * sortDirection;
+            }
+
+            // Special handling for Price (extract number)
+            if (key === 'price') {
+                // Remove currency symbols and non-numeric chars except dot
+                const numA = parseFloat(valA.replace(/[^0-9.]/g, '')) || 0;
+                const numB = parseFloat(valB.replace(/[^0-9.]/g, '')) || 0;
+                return (numA - numB) * sortDirection;
+            }
+
+            // Default String sort
+            return valA.toString().localeCompare(valB.toString()) * sortDirection;
+        });
+
+        renderTable(sorted);
+    }
+
+    // Init
+    parseData();
+
+</script>
+
+</body>
+</html>
